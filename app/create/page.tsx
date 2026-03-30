@@ -120,6 +120,8 @@ function CreatePageContent() {
   const [currentTime, setCurrentTime] = useState(0);
   const [audioDuration, setAudioDuration] = useState(0);
   const [isExportMenuOpen, setIsExportMenuOpen] = useState(false);
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [customApiKey, setCustomApiKey] = useState("");
   
   // Web Audio API refs
   const audioContextRef = useRef<AudioContext | null>(null);
@@ -138,6 +140,8 @@ function CreatePageContent() {
 
   useEffect(() => {
     setIsMounted(true);
+    const key = localStorage.getItem("custom_elevenlabs_key");
+    if (key) setCustomApiKey(key);
   }, []);
 
   useEffect(() => {
@@ -176,6 +180,15 @@ function CreatePageContent() {
       sourceNodeRef.current.loop = isLoop;
     }
   }, [isLoop]);
+
+  const saveSettings = () => {
+    if (customApiKey) {
+      localStorage.setItem("custom_elevenlabs_key", customApiKey);
+    } else {
+      localStorage.removeItem("custom_elevenlabs_key");
+    }
+    setIsSettingsOpen(false);
+  };
 
   if (!isMounted) return null;
 
@@ -653,6 +666,60 @@ function CreatePageContent() {
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
           
+          {/* Settings Modal */}
+          <AnimatePresence>
+            {isSettingsOpen && (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm"
+              >
+                <motion.div
+                  initial={{ scale: 0.95, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  exit={{ scale: 0.95, opacity: 0 }}
+                  className="bg-white dark:bg-[#0A0A0A] rounded-3xl p-6 md:p-8 max-w-md w-full shadow-2xl border border-slate-200 dark:border-slate-800"
+                >
+                  <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-4">
+                    {language === 'ar' ? 'الإعدادات' : 'Settings'}
+                  </h3>
+                  <div className="space-y-4 mb-8">
+                    <div>
+                      <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
+                        {language === 'ar' ? 'مفتاح ElevenLabs API (اختياري)' : 'ElevenLabs API Key (Optional)'}
+                      </label>
+                      <input
+                        type="password"
+                        value={customApiKey}
+                        onChange={(e) => setCustomApiKey(e.target.value)}
+                        placeholder="sk_..."
+                        className="w-full bg-slate-50 dark:bg-[#0F0F0F] border border-slate-200 dark:border-slate-800 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-500/50 transition-all"
+                      />
+                      <p className="text-xs text-slate-500 mt-2">
+                        {language === 'ar' ? 'سيتم حفظ هذا محلياً في متصفحك.' : 'This will be saved locally in your browser.'}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex justify-end gap-3">
+                    <button
+                      onClick={() => setIsSettingsOpen(false)}
+                      className="px-5 py-2.5 text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors"
+                    >
+                      {language === 'ar' ? 'إلغاء' : 'Cancel'}
+                    </button>
+                    <button
+                      onClick={saveSettings}
+                      className="px-5 py-2.5 text-sm font-medium bg-cyan-500 hover:bg-cyan-600 text-white rounded-xl transition-colors shadow-lg shadow-cyan-500/20"
+                    >
+                      {language === 'ar' ? 'حفظ' : 'Save'}
+                    </button>
+                  </div>
+                </motion.div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
           {/* Left Column: Controls & Input */}
           <div className="lg:col-span-5 space-y-6">
             <div className="bg-white dark:bg-[#0A0A0A] rounded-3xl border border-slate-200 dark:border-slate-800 p-6 md:p-8 shadow-xl shadow-black/5 dark:shadow-black/50">
@@ -937,7 +1004,10 @@ function CreatePageContent() {
                             </p>
                           </div>
                           <div className="flex gap-3 relative">
-                            <button className="p-3 bg-white dark:bg-[#0F0F0F] border border-slate-200 dark:border-slate-800 rounded-2xl hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors text-slate-600 dark:text-slate-300 shadow-sm hover:border-cyan-500/30">
+                            <button 
+                              onClick={() => setIsSettingsOpen(true)}
+                              className="p-3 bg-white dark:bg-[#0F0F0F] border border-slate-200 dark:border-slate-800 rounded-2xl hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors text-slate-600 dark:text-slate-300 shadow-sm hover:border-cyan-500/30"
+                            >
                               <Settings2 className="w-5 h-5" />
                             </button>
                             <div className="relative">

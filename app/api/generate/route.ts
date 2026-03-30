@@ -39,9 +39,9 @@ export async function POST(req: Request) {
     }
 
     const customApiKey = formData.get("customApiKey") as string | null;
-    const elevenLabsApiKey = customApiKey || process.env.NEXT_PUBLIC_ELEVENLABS_API_KEY;
-    if (!elevenLabsApiKey) {
-      return NextResponse.json({ error: "ElevenLabs API key is not configured. Please add NEXT_PUBLIC_ELEVENLABS_API_KEY to your secrets or provide a custom key." }, { status: 500 });
+    const cartesiaApiKey = customApiKey || process.env.NEXT_PUBLIC_CARTESIA_API_KEY;
+    if (!cartesiaApiKey) {
+      return NextResponse.json({ error: "Cartesia API key is not configured. Please add NEXT_PUBLIC_CARTESIA_API_KEY to your secrets or provide a custom key." }, { status: 500 });
     }
 
     let finalPrompt = prompt || "";
@@ -58,10 +58,10 @@ export async function POST(req: Request) {
           const buffer = Buffer.from(arrayBuffer);
           const base64Data = buffer.toString("base64");
 
-          let textPrompt = `Analyze this audio file and describe its sound characteristics in detail. Focus on the mood, instruments, effects, and overall vibe. Then, combine this description with the following user prompt to create a comprehensive prompt for a sound effect generator: "${prompt}". Return ONLY the combined prompt, nothing else.`;
+          let textPrompt = `Analyze this audio file and describe its mood and tone. Then, based on this description and the following user prompt, write a short, expressive script for a voice actor to say: "${prompt}". Return ONLY the spoken text, nothing else.`;
           
           if (enhancePrompt) {
-            textPrompt = `Analyze this audio file and describe its sound characteristics in detail. Focus on the mood, instruments, effects, and overall vibe. Then, combine this description with the following user prompt and ENHANCE it to be highly descriptive, professional, and perfect for a text-to-sound-effect AI model: "${prompt}". Return ONLY the enhanced combined prompt, nothing else.`;
+            textPrompt = `Analyze this audio file and describe its mood and tone. Then, based on this description and the following user prompt, write a highly expressive and engaging script for a voice actor to say: "${prompt}". Return ONLY the spoken text, nothing else.`;
           }
 
           contents = {
@@ -78,7 +78,7 @@ export async function POST(req: Request) {
         } else if (enhancePrompt) {
           contents = {
             parts: [
-              { text: `Enhance the following prompt to make it highly detailed, professional, and perfect for a text-to-sound-effect AI model. Add descriptive keywords about acoustics, mood, and texture. Return ONLY the enhanced prompt, nothing else. Original prompt: "${prompt}"` }
+              { text: `Based on the following prompt, write a short, expressive, and engaging script for a voice actor to say. Return ONLY the spoken text, nothing else. Original prompt: "${prompt}"` }
             ]
           };
         }
@@ -97,7 +97,8 @@ export async function POST(req: Request) {
 
     // Enhance prompt for looping if requested
     if (isLoop) {
-      finalPrompt = `${finalPrompt}, perfectly seamless loop, the end of the audio must seamlessly transition into the beginning without any gap or restart, infinite connectivity, continuous`;
+      // For TTS, looping doesn't make as much sense to add to the prompt text, but we can add a small note if needed.
+      // We'll just leave it as is, the client handles the actual audio looping.
     }
 
     return NextResponse.json({ 
